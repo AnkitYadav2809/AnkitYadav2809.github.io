@@ -625,7 +625,8 @@ verdict = gate(checks, rubric)
       </article>`).join(""));
 
     // Each role "loads" as it scrolls in; the line fills down to the reader's position.
-    const roles = $$(".tl-role", root), fill = $(".tl-line i", root);
+    const roles = $$(".tl-role", root), line = $(".tl-line", root), fill = $("i", line);
+    const dots = roles.map((r) => $(".tl-dot", r));
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -25% 0px" });
     roles.forEach((r) => io.observe(r));
     let ticking = false;
@@ -634,8 +635,15 @@ verdict = gate(checks, rubric)
       const r = root.getBoundingClientRect();
       const p = Math.min(1, Math.max(0, (innerHeight * 0.6 - r.top) / r.height));
       fill.style.setProperty("--fill", `${p * 100}%`);
+      // A bulb is lit only while the filled line has reached its centre; scrolling back up turns it off.
+      const l = line.getBoundingClientRect(), reach = l.top + p * l.height;
+      dots.forEach((d, i) => {
+        const b = d.getBoundingClientRect();
+        roles[i].classList.toggle("lit", b.top + b.height / 2 <= reach);
+      });
     };
     addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    addEventListener("resize", update, { passive: true });
     update();
   }
 
